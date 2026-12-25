@@ -1,0 +1,1 @@
+{ "name": "markdown-table-maker", "version": "1.0.0", "private": true, "description": "Markdown table grid editor and converter (Excel, CSV, HTML)", "scripts": { "test": "node --test" }, "author": "Faijas Thacharakkal", "license": "MIT" }

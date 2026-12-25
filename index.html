@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Markdown Table Maker — grid editor and converter</title>
+<meta name="description" content="Make Markdown tables for GitHub READMEs in a grid editor. Paste from Excel, Google Sheets, CSV, HTML or an existing Markdown table. Align, sort, transpose, and copy as Markdown, HTML or CSV.">
+<link rel="stylesheet" href="styles.css"></head>
+<body>
+<header class="top"><h1>Markdown Table Maker</h1><p>Edit tables in a grid, copy clean Markdown</p></header>
+<main>
+<section class="card">
+  <label class="field">Paste from Excel, Google Sheets, CSV, a web page table or Markdown<textarea id="paste" spellcheck="false" placeholder="Paste here, then press Import"></textarea></label>
+  <div class="row"><button class="primary" id="import" type="button">Import</button><span class="note" id="fmt"></span></div>
+</section>
+<section class="card">
+  <div class="row">
+    <button id="addRow" type="button">+ Row</button><button id="addCol" type="button">+ Column</button>
+    <button id="delRow" type="button">− Last row</button><button id="delCol" type="button">− Last column</button>
+    <button id="transpose" type="button">Transpose</button><button id="clear" type="button">Clear</button>
+  </div>
+  <div class="grid"><table id="grid"></table></div>
+  <p class="note">First row is the header. Choose alignment and sorting under each column.</p>
+</section>
+<section class="card">
+  <div class="row"><label class="field">Output<select id="outFmt"><option value="md">Markdown (padded)</option><option value="mdc">Markdown (compact)</option><option value="html">HTML</option><option value="csv">CSV</option></select></label><button class="primary" id="copy" type="button">Copy</button></div>
+  <pre class="md" id="out"></pre>
+  <h3>Preview</h3><div class="prev" id="prev"></div>
+</section>
+</main>
+<footer class="note">Built by Faijas Thacharakkal · <a href="https://github.com/itsmefaijas/markdown-table-maker">Source on GitHub</a> · MIT</footer>
+<script src="csv.js"></script><script src="mdtable.js"></script><script src="app.js"></script>
+</body></html>
