@@ -62,5 +62,61 @@
     t = normalize(t); var e = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }, st = function (c) { return t.align[c] ? ' style="text-align:' + t.align[c] + '"' : ''; };
     return '<table>\n  <thead>\n    <tr>' + t.rows[0].map(function (c, i) { return '<th' + st(i) + '>' + e(c) + '</th>'; }).join('') + '</tr>\n  </thead>\n  <tbody>\n' + t.rows.slice(1).map(function (r) { return '    <tr>' + r.map(function (c, i) { return '<td' + st(i) + '>' + e(c) + '</td>'; }).join('') + '</tr>'; }).join('\n') + '\n  </tbody>\n</table>';
   }
-  return { toMarkdown: toMarkdown, fromMarkdown: fromMarkdown, fromText: fromText, fromHtmlTable: fromHtmlTable, transpose: transpose, sortBy: sortBy, toHtml: toHtml, normalize: normalize, width: width, toCsv: function (t) { return CSV.stringify(normalize(t).rows); } };
+
+  function asNum(v) { var s = String(v == null ? '' : v).replace(/[,\s]/g, '').replace(/^[A-Z]{3}(?=-?\d)/, '').replace(/%$/, ''); return s !== '' && !isNaN(Number(s)) ? Number(s) : null; }
+  function isNumCol(t, c) { var body = t.rows.slice(1).map(function (r) { return r[c]; }).filter(function (v) { return String(v).trim() !== ''; }); return body.length > 0 && body.every(function (v) { return asNum(v) != null; }); }
+  /** Right-align number columns, leave the rest as they are. */
+  function autoAlign(t) { t = normalize(t); return { rows: t.rows, align: t.align.map(function (a, c) { return isNumCol(t, c) ? 'right' : a; }) }; }
+  /** Add a total row under number columns, keeping the most decimals used in each column. */
+  function totals(t, label) {
+    t = normalize(t); var row = t.align.map(function () { return ''; }), any = false;
+    t.align.forEach(function (_, c) {
+      if (!isNumCol(t, c)) return;
+      var dec = 0, sum = t.rows.slice(1).reduce(function (s, r) { var n = asNum(r[c]); var m = /\.(\d+)/.exec(String(r[c])); if (m) dec = Math.max(dec, m[1].length); return s + (n || 0); }, 0);
+      row[c] = sum.toFixed(dec); any = true;
+    });
+    if (!any) return t;
+    if (row[0] === '') row[0] = label || 'Total'; else row.unshift(label || 'Total');
+    return normalize({ rows: t.rows.concat([row]), align: t.align });
+  }
+  /** Trim cells, drop empty rows and repeated rows. */
+  function clean(t) {
+    t = normalize(t); var seen = {}, rows = [];
+    t.rows.forEach(function (r, i) {
+      var x = r.map(function (c) { return String(c).replace(/\s+/g, ' ').trim(); }), k = JSON.stringify(x);
+      if (i > 0 && (x.every(function (c) { return c === ''; }) || seen[k])) return;
+      seen[k] = 1; rows.push(x);
+    });
+    return normalize({ rows: rows, align: t.align });
+  }
+  function replaceAll(t, find, repl, caseSensitive) {
+    t = normalize(t); if (!find) return { table: t, count: 0 };
+    var re = new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), caseSensitive ? 'g' : 'gi'), count = 0;
+    var rows = t.rows.map(function (r) { return r.map(function (c) { return String(c).replace(re, function () { count++; return repl; }); }); });
+    return { table: { rows: rows, align: t.align }, count: count };
+  }
+  function insertCol(t, at, name) { t = normalize(t); var rows = t.rows.map(function (r, i) { var x = r.slice(); x.splice(at, 0, i ? '' : name || 'Column'); return x; }), a = t.align.slice(); a.splice(at, 0, ''); return normalize({ rows: rows, align: a }); }
+  function removeCol(t, at) { t = normalize(t); if (t.align.length < 2) return t; var rows = t.rows.map(function (r) { var x = r.slice(); x.splice(at, 1); return x; }), a = t.align.slice(); a.splice(at, 1); return normalize({ rows: rows, align: a }); }
+  function insertRow(t, at) { t = normalize(t); var rows = t.rows.slice(); rows.splice(Math.max(1, at), 0, t.align.map(function () { return ''; })); return normalize({ rows: rows, align: t.align }); }
+  function removeRow(t, at) { t = normalize(t); if (t.rows.length < 2 || at < 1) return t; var rows = t.rows.slice(); rows.splice(at, 1); return normalize({ rows: rows, align: t.align }); }
+  /** Rows as JSON objects keyed by the header. */
+  function toJson(t) {
+    t = normalize(t); var h = t.rows[0].map(function (x, i) { return x || 'column' + (i + 1); });
+    return JSON.stringify(t.rows.slice(1).map(function (r) { var o = {}; h.forEach(function (k, i) { var n = asNum(r[i]); o[k] = n != null && /^-?(0|[1-9]\d*)(\.\d+)?$/.test(String(r[i]).trim()) ? n : r[i]; }); return o; }), null, 2);
+  }
+  function texEsc(s) { return String(s).replace(/\\/g, '\\textbackslash{}').replace(/([&%$#_{}])/g, '\\$1').replace(/~/g, '\\textasciitilde{}').replace(/\^/g, '\\textasciicircum{}'); }
+  /** LaTeX tabular with booktabs rules. */
+  function toLatex(t) {
+    t = normalize(t); var spec = t.align.map(function (a) { return a === 'right' ? 'r' : a === 'center' ? 'c' : 'l'; }).join('');
+    var line = function (r) { return '  ' + r.map(texEsc).join(' & ') + ' \\\\'; };
+    return ['\\begin{tabular}{' + spec + '}', '  \\toprule', line(t.rows[0]), '  \\midrule'].concat(t.rows.slice(1).map(line), ['  \\bottomrule', '\\end{tabular}']).join('\n');
+  }
+  /** Share links: the table packed into the part after #. */
+  function pack(t) { var j = JSON.stringify(normalize(t)); var b = typeof btoa === 'function' ? btoa(unescape(encodeURIComponent(j))) : Buffer.from(j).toString('base64'); return b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unpack(s) {
+    try { var b = String(s).replace(/^#/, '').replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; var j = typeof atob === 'function' ? decodeURIComponent(escape(atob(b))) : Buffer.from(b, 'base64').toString('utf8'); var t = JSON.parse(j); return t && Array.isArray(t.rows) && t.rows.every(Array.isArray) ? normalize({ rows: t.rows.map(function (r) { return r.map(String); }), align: (t.align || []).map(function (a) { return ['left', 'center', 'right'].indexOf(a) >= 0 ? a : ''; }) }) : null; }
+    catch (e) { return null; }
+  }
+
+  return { autoAlign: autoAlign, totals: totals, clean: clean, replaceAll: replaceAll, insertCol: insertCol, removeCol: removeCol, insertRow: insertRow, removeRow: removeRow, toJson: toJson, toLatex: toLatex, pack: pack, unpack: unpack, toMarkdown: toMarkdown, fromMarkdown: fromMarkdown, fromText: fromText, fromHtmlTable: fromHtmlTable, transpose: transpose, sortBy: sortBy, toHtml: toHtml, normalize: normalize, width: width, toCsv: function (t) { return CSV.stringify(normalize(t).rows); } };
 });

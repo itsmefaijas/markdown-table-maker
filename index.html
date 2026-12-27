@@ -23,13 +23,15 @@
   <div class="row">
     <button id="addRow" type="button">+ Row</button><button id="addCol" type="button">+ Column</button>
     <button id="delRow" type="button">− Last row</button><button id="delCol" type="button">− Last column</button>
-    <button id="transpose" type="button">Transpose</button><button id="clear" type="button">Clear</button>
+    <button id="transpose" type="button">Transpose</button><button id="autoAlign" type="button">Right-align numbers</button><button id="total" type="button">Add total row</button><button id="cleanup" type="button">Tidy up</button><button id="clear" type="button">Clear</button>
   </div>
+  <div class="row"><label class="field">Find<input id="find"></label><label class="field">Replace with<input id="repl"></label><button id="doRepl" type="button">Replace all</button><span class="note" id="replMsg"></span></div>
   <div class="grid"><table id="grid"></table></div>
-  <p class="note">First row is the header. Choose alignment and sorting under each column.</p>
+  <p class="note">First row is the header. Under each column: alignment, sort, insert a column to its left, remove it. At the end of each row: insert a row below or remove it.</p>
 </section>
 <section class="card">
-  <div class="row"><label class="field">Output<select id="outFmt"><option value="md">Markdown (padded)</option><option value="mdc">Markdown (compact)</option><option value="html">HTML</option><option value="csv">CSV</option></select></label><button class="primary" id="copy" type="button">Copy</button></div>
+  <div class="row"><label class="field">Output<select id="outFmt"><option value="md">Markdown (padded)</option><option value="mdc">Markdown (compact)</option><option value="html">HTML</option><option value="csv">CSV</option><option value="json">JSON</option><option value="latex">LaTeX</option></select></label><button class="primary" id="copy" type="button">Copy</button><button id="download" type="button">Download</button><button id="share" type="button">Copy share link</button></div>
+  <p class="note" id="shareMsg" aria-live="polite"></p>
   <pre class="md" id="out"></pre>
   <h3>Preview</h3><div class="prev" id="prev"></div>
 </section>
