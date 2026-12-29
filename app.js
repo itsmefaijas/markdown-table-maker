@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var M = window.MDT, $ = function (id) { return document.getElementById(id); }, KEY = 'md-table-v1';
-  var t = { rows: [['Service', 'Price (OMR)', 'Days'], ['Website', '350', '14'], ['Logo', '60', '3']], align: ['', 'right', 'center'] };
+  var t = { rows: [['Service', 'Price (RO)', 'Days'], ['Website', '350', '14'], ['Logo', '60', '3']], align: ['', 'right', 'center'] };
   try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.rows) t = M.normalize(s); } catch (e) {}
   var shared = location.hash.length > 1 ? M.unpack(location.hash) : null; if (shared) t = shared;
   function el(tag, text) { var e = document.createElement(tag); if (text != null) e.textContent = text; return e; }
